@@ -1,5 +1,10 @@
 namespace Tsonic.CSharp.Node;
 
+/// <summary>Bytes supplied to the child through the JS surface.</summary>
+public union SpawnInput(Tsonic.CSharp.Js.Uint8Array, Buffer);
+/// <summary>A descriptor number or a named stream mode. The default selects a pipe.</summary>
+public union SpawnDescriptor(double, string);
+
 /// <summary>Closed options for synchronous Buffer-based process execution.</summary>
 public sealed class SpawnSyncOptions<TInput, TStdio> where TStdio : class
 {

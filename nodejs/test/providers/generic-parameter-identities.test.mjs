@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { csharpTargetNamedType, csharpQualifiedTypeRenderShape } from "@tsonic/target-csharp/provider";
 import { nodejsProviderTargetRelations } from "../../../dist/provider/target-relations.js";
+
+const contract = name => csharpTargetNamedType(
+  `Tsonic.CSharp.Node.${name}`, undefined, csharpQualifiedTypeRenderShape("Tsonic.CSharp.Node", name),
+);
 
 test("Readable pipe preserves its destination binding through parameters, result and requirements", () => {
   const relations = nodejsProviderTargetRelations().filter(relation =>
@@ -13,8 +18,8 @@ test("Readable pipe preserves its destination binding through parameters, result
     assert.deepEqual(relation.targetMember.parameters.map(parameter => parameter.type), [carrier]);
     assert.deepEqual(relation.targetMember.returnType, carrier);
     assert.deepEqual(relation.targetMember.typeParameters, [{ identity, name: "TDestination", constraints: [
-      { kind: "implements", contract: "Tsonic.CSharp.Node.Stream" },
-      { kind: "implements", contract: "Tsonic.CSharp.Node.IWritableStream" },
+      { kind: "implements", contract: contract("Stream") },
+      { kind: "implements", contract: contract("IWritableStream") },
     ] }]);
     assert.deepEqual(relation.methodTypeParameters, [{ sourceTypeParameterIndex: 0, targetTypeParameterIndex: 0 }]);
     assert.equal(relation.selectedTypeParameterCount, 1);
@@ -43,7 +48,7 @@ test("native stream bindings expose their actual inheritance and writable contra
   }
   for (const exportName of ["Writable", "Duplex"]) {
     assert.deepEqual(binding("node:stream", exportName)?.implementedContracts, [
-      { kind: "implements", contract: "Tsonic.CSharp.Node.IWritableStream" },
+      { kind: "implements", contract: contract("IWritableStream") },
     ]);
   }
   assert.equal(binding("node:stream", "Readable")?.implementedContracts, undefined);

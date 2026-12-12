@@ -40,5 +40,5 @@ npm run build
 npm test
 ```
 
-`npm test` uses Tsonic's bounded parallel gate and includes provider-contract,
+`npm test` uses Tsonic's bounded test runner and includes provider-contract,
 emitted-C#, and .NET runtime proofs.

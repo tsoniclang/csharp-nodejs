@@ -1,7 +1,7 @@
 using System.Text;
 using Tsonic.CSharp.Runtime;
-using NativeSpawnOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Node.Buffer, Tsonic.CSharp.Runtime.Union<double, string>?[]>;
-using JsSpawnOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Runtime.Union<Tsonic.CSharp.Js.Uint8Array, Tsonic.CSharp.Node.Buffer>?, Tsonic.CSharp.Js.JSArray<Tsonic.CSharp.Runtime.Union<double, string>?>>;
+using NativeSpawnOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Node.Buffer, Tsonic.CSharp.Node.SpawnDescriptor[]>;
+using JsSpawnOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Node.SpawnInput, Tsonic.CSharp.Js.JSArray<Tsonic.CSharp.Node.SpawnDescriptor>>;
 
 namespace Tsonic.CSharp.Node;
 
@@ -22,28 +22,33 @@ public static partial class child_process
             var descriptors = options?.stdio;
             return From(options, options?.input?.InternalMemory ?? ReadOnlyMemory<byte>.Empty, options?.input is not null,
                 descriptors?.Length ?? 0,
-                descriptors is { Length: > 0 } ? descriptors[0] : (Union<double, string>?)null,
-                descriptors is { Length: > 1 } ? descriptors[1] : (Union<double, string>?)null,
-                descriptors is { Length: > 2 } ? descriptors[2] : (Union<double, string>?)null);
+                descriptors is { Length: > 0 } ? descriptors[0] : default,
+                descriptors is { Length: > 1 } ? descriptors[1] : default,
+                descriptors is { Length: > 2 } ? descriptors[2] : default);
         }
 
         public static SpawnSettings From(JsSpawnOptions? options)
         {
-            var input = options?.input;
-            var bytes = input is null ? ReadOnlyMemory<byte>.Empty
-                : input.Value.Is1() ? input.Value.As1().AsMemory() : input.Value.As2().InternalMemory;
+            var input = options?.input.Value;
+            var bytes = input switch
+            {
+                null => ReadOnlyMemory<byte>.Empty,
+                Tsonic.CSharp.Js.Uint8Array view => view.AsMemory(),
+                Buffer buffer => buffer.InternalMemory,
+                _ => throw new System.Diagnostics.UnreachableException()
+            };
             var descriptors = options?.stdio;
             return From(options, bytes, input is not null, descriptors?.length ?? 0,
-                descriptors is not null && descriptors.length > 0 ? descriptors[0] : (Union<double, string>?)null,
-                descriptors is not null && descriptors.length > 1 ? descriptors[1] : (Union<double, string>?)null,
-                descriptors is not null && descriptors.length > 2 ? descriptors[2] : (Union<double, string>?)null);
+                descriptors is not null && descriptors.length > 0 ? descriptors[0] : default,
+                descriptors is not null && descriptors.length > 1 ? descriptors[1] : default,
+                descriptors is not null && descriptors.length > 2 ? descriptors[2] : default);
         }
 
         private static SpawnSettings From<TInput, TStdio>(
             SpawnSyncOptions<TInput, TStdio>? options, ReadOnlyMemory<byte> bytes, bool hasInput, int descriptorCount,
-            Union<double, string>? stdinDescriptor,
-            Union<double, string>? stdoutDescriptor,
-            Union<double, string>? stderrDescriptor)
+            SpawnDescriptor stdinDescriptor,
+            SpawnDescriptor stdoutDescriptor,
+            SpawnDescriptor stderrDescriptor)
             where TStdio : class
         {
             if (options?.encoding is not null and not "buffer")
@@ -59,9 +64,13 @@ public static partial class child_process
                 maximumBuffer, stdin, Pipe(stdoutDescriptor, 1), Pipe(stderrDescriptor, 2), false);
         }
 
-        private static bool Pipe(Union<double, string>? entry, int index) =>
-            entry is null ||
-            (entry.Value.Is1() ? DescriptorPipe(entry.Value.As1(), index) : ModePipe(entry.Value.As2()));
+        private static bool Pipe(SpawnDescriptor entry, int index) => entry.Value switch
+        {
+            null => true,
+            double descriptor => DescriptorPipe(descriptor, index),
+            string mode => ModePipe(mode),
+            _ => throw new System.Diagnostics.UnreachableException()
+        };
 
         public static SpawnSettings From(ExecOptions? options)
         {

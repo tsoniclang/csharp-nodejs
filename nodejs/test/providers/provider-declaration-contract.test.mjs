@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as packageExports from "../../../dist/index.js";
 import {
+  nodejsProviderModuleSpecifiers,
   nodejsProviderPackageOwnedModuleSpecifiers,
 } from "../../../dist/provider/declarations/specifiers.js";
 import {
@@ -10,6 +12,26 @@ import {
   nodejsProviderTargetRelations,
 } from "../../../dist/provider/target-relations.js";
 import { nodejsProviderSignature } from "../../../dist/provider/declarations/exports.js";
+
+test("Node has one public plugin construction path and keeps one ownership prefix for each namespace", () => {
+  assert.deepEqual(Object.keys(packageExports), ["createTsonicPlugin"]);
+  const plugin = packageExports.createTsonicPlugin();
+  assert.equal(plugin.id, "@tsonic/csharp-nodejs");
+  assert.equal(plugin.targetId, "csharp");
+  assert.equal(plugin.displayName, "C# NodeJS capability package");
+  assert.equal(plugin.requiredSurfaces, undefined);
+  const aliases = nodejsProviderModuleSpecifiers();
+  const descendants = new Set(["fs/promises", "node:fs/promises", "dns/promises", "node:dns/promises", "assert/strict", "node:assert/strict"]);
+  const provider = plugin.sourceCompilerContributions({ selectedSurfaceIds: [] }).declarationProviders[0];
+  for (const alias of descendants) assert.equal(provider.ownsModule(alias, {}).kind, "owned", alias);
+  const roots = aliases.filter(entry => !descendants.has(entry.moduleSpecifier));
+  assert.deepEqual(plugin.moduleOwnership, roots.map(({ moduleSpecifier }) => ({
+    specifierPrefix: moduleSpecifier,
+    message: `target 'csharp' capability '@tsonic/csharp-nodejs' must be installed to import Node.js built-in provider module '${moduleSpecifier}'`,
+  })));
+  assert.equal(Object.isFrozen(plugin.moduleOwnership), true);
+  assert.equal(plugin.moduleOwnership.every(Object.isFrozen), true);
+});
 
 test("signature scoping preserves exact bigint literals inside callbacks and defaults", () => {
   const lower = { kind: "bigint-literal", value: "9007199254740992" };
