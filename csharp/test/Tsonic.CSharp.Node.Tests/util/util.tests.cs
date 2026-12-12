@@ -37,6 +37,19 @@ public class utilTests
         Assert.Contains("closed provider/runtime carrier semantics", exception.Message);
     }
 
+    private union Display(string, ulong);
+
+    [Fact]
+    public void inspect_ShouldProjectNativeUnionPayloadsWithoutChangingTheirCarriers()
+    {
+        Display original = "ready";
+        Display number = ulong.MaxValue;
+        Assert.Equal("'ready'", util.inspect(original.Value));
+        Assert.Equal("'ready'", util.inspect(TsValue.from(original.Value)));
+        Assert.Equal("18446744073709551615", util.inspect(number.Value));
+        Assert.Equal("[ 'ready', null ]", util.inspect(new JSArray<Display>(new Display[] { original, default })));
+    }
+
     [Fact]
     public void isArray_ShouldRejectOpenCarrierSemantics()
     {

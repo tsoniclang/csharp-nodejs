@@ -1,7 +1,7 @@
 using System.Text;
 using Tsonic.CSharp.Js;
-using NativeSpawnOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Node.Buffer, Tsonic.CSharp.Runtime.Union<double, string>?[]>;
-using JsSpawnOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Runtime.Union<Tsonic.CSharp.Js.Uint8Array, Tsonic.CSharp.Node.Buffer>?, Tsonic.CSharp.Js.JSArray<Tsonic.CSharp.Runtime.Union<double, string>?>>;
+using NativeSpawnOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Node.Buffer, Tsonic.CSharp.Node.SpawnDescriptor[]>;
+using JsSpawnOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Node.SpawnInput, Tsonic.CSharp.Js.JSArray<Tsonic.CSharp.Node.SpawnDescriptor>>;
 
 namespace Tsonic.CSharp.Node;
 

@@ -35,11 +35,9 @@
   },
   "scripts": {
     "build": "bash scripts/build.sh",
-    "test": "bash \"${TSONIC_ROOT:-../tsonic}/test/scripts/run-all.sh\" --scope csharp-nodejs",
-    "test:parallel": "bash \"${TSONIC_ROOT:-../tsonic}/test/scripts/run-parallel.sh\" --scope csharp-nodejs"
+    "test": "TSONIC_TEST_WORKERS=1 bash \"${TSONIC_ROOT:-../tsonic}/test/scripts/bounded-run.sh\" host bash -ec 'npm run build; status=0; dotnet test Tsonic.CSharp.Node.slnx -c Release --disable-build-servers --nologo -m:1 || status=1; node --test --test-concurrency=1 \"nodejs/test/**/*.test.mjs\" || status=1; exit \"$status\"'"
   },
   "peerDependencies": {
-    "@tsonic/target-api": "0.1.2",
     "@tsonic/target-csharp": "0.1.2",
     "@tsonic/tsts": "0.1.2"
   },
@@ -49,9 +47,9 @@
   },
   "devDependencies": {
     "@types/node": "25.9.1",
+    "@typescript/native-preview": "7.0.0-dev.20260617.2",
     "@tsonic/csharp-js": "file:../csharp-js",
     "@tsonic/csharp-runtime": "file:../csharp-runtime",
-    "@tsonic/target-api": "file:../tsonic/packages/target-api",
     "@tsonic/target-csharp": "file:../tsonic-csharp",
     "@tsonic/tsts": "file:../tsonic/packages/tsts"
   },

@@ -1,8 +1,7 @@
 import type { ProviderExportDeclaration, ProviderParameterDeclaration, ProviderTypeExpression } from "@tsonic/tsts";
 import {
-  csharpJsArrayTargetType, csharpJsTypedArrayTargetType, csharpNullableTargetType,
-  csharpNullableValueTargetType, csharpQualifiedTypeRenderShape, combineCsharpTargetUnionMembers,
-  csharpAbsenceTargetType,
+  csharpJsArrayTargetType, csharpNullableTargetType,
+  csharpNullableValueTargetType, csharpQualifiedTypeRenderShape,
   csharpSourcePrimitiveTargetType, csharpStringTargetType, csharpTargetNamedType, targetParameter,
 } from "@tsonic/target-csharp/provider";
 import type { CsharpTargetNamedTypeRef, TargetTypeRef } from "@tsonic/target-csharp/provider";
@@ -33,24 +32,23 @@ const nativeType = (name: string) => csharpTargetNamedType(
 );
 const stringTarget = csharpStringTargetType();
 const intTarget = csharpSourcePrimitiveTargetType("int32");
-const numberTarget = csharpSourcePrimitiveTargetType("float64");
 const resultTarget = nativeType("SpawnSyncResult");
 const errorTarget = nativeType("SpawnSyncError");
 const moduleTarget = nativeType("child_process");
 
-function requiredUnion(arms: readonly TargetTypeRef[]): TargetTypeRef {
-  const result = combineCsharpTargetUnionMembers(arms);
-  if (result === undefined) throw new Error("Invalid closed child-process union.");
-  return result;
-}
+const inputTarget = csharpTargetNamedType(
+  "Tsonic.CSharp.Node.SpawnInput", undefined, csharpQualifiedTypeRenderShape("Tsonic.CSharp.Node", "SpawnInput"),
+  { specialType: "union" },
+);
+const descriptorTarget = csharpTargetNamedType(
+  "Tsonic.CSharp.Node.SpawnDescriptor", undefined, csharpQualifiedTypeRenderShape("Tsonic.CSharp.Node", "SpawnDescriptor"),
+  { specialType: "union" },
+);
 
 export function nodeChildProcessOptionsTarget(includeJsSurfaceMembers: boolean) {
-  const input = includeJsSurfaceMembers
-    ? requiredUnion([csharpJsTypedArrayTargetType("Uint8Array"), nodeBufferTargetType])
-    : nodeBufferTargetType;
-  const descriptor = requiredUnion([numberTarget, stringTarget, csharpAbsenceTargetType()]);
+  const input = includeJsSurfaceMembers ? inputTarget : nodeBufferTargetType;
   const stdio: TargetTypeRef = includeJsSurfaceMembers
-    ? csharpJsArrayTargetType(descriptor) : { kind: "array", element: descriptor };
+    ? csharpJsArrayTargetType(descriptorTarget) : { kind: "array", element: descriptorTarget };
   return {
     input, stdio,
     type: csharpTargetNamedType("Tsonic.CSharp.Node.SpawnSyncOptions`2", [csharpNullableTargetType(input), stdio],
@@ -102,7 +100,8 @@ export function nodeChildProcessClassPropertyTargetMembers(includeJsSurfaceMembe
     ...["uid", "gid", "timeout"].map(name =>
       property(optionsExportName, optionsTarget, name, numberType, csharpNullableValueTargetType(intTarget), true)),
     property(optionsExportName, optionsTarget, "killSignal", providerRef("Signals", "node:process"), csharpNullableTargetType(stringTarget), true),
-    property(optionsExportName, optionsTarget, "input", union(bufferType, { kind: "source-global", name: "Uint8Array" }),
+    property(optionsExportName, optionsTarget, "input",
+      includeJsSurfaceMembers ? union(bufferType, { kind: "source-global", name: "Uint8Array" }) : bufferType,
       csharpNullableTargetType(options.input), true),
     property(optionsExportName, optionsTarget, "stdio", {
       kind: "array", elementType: union(numberType, nullType, undefinedType,
@@ -119,8 +118,7 @@ export function nodeChildProcessExports(includeJsSurfaceMembers = true): readonl
       ...(name === nodeChildProcessSpawnSyncReturnsExportName ? { typeParameters: [{ name: "T" }] } : {}),
       members: properties.filter(member => member.exportName === name).map(member => ({
         id: member.memberId, name: member.memberName, kind: "property" as const,
-        type: name === optionsExportName && member.memberName === "input" && !includeJsSurfaceMembers
-          ? bufferType : member.providerType,
+        type: member.providerType,
         ...(member.optional === true ? { optional: true } : {}),
         ...(member.readonly === true ? { readonly: true } : {}),
       })),

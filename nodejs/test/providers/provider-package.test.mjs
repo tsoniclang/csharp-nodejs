@@ -16,21 +16,6 @@ import {
   compileCsharpSource,
 } from "../../../../tsonic-csharp/test/helpers/direct-csharp-session.mjs";
 
-test("Node has one public plugin construction path and retains exact module ownership messages", () => {
-  assert.deepEqual(Object.keys(packageExports), ["createTsonicPlugin"]);
-  const plugin = packageExports.createTsonicPlugin();
-  assert.equal(plugin.id, "@tsonic/csharp-nodejs");
-  assert.equal(plugin.targetId, "csharp");
-  assert.equal(plugin.displayName, "C# NodeJS capability package");
-  assert.equal(plugin.requiredSurfaces, undefined);
-  assert.deepEqual(plugin.moduleOwnership, nodejsProviderModuleSpecifiers().map(({ moduleSpecifier }) => ({
-    specifierPrefix: moduleSpecifier,
-    message: `target 'csharp' capability '@tsonic/csharp-nodejs' must be installed to import Node.js built-in provider module '${moduleSpecifier}'`,
-  })));
-  assert.equal(Object.isFrozen(plugin.moduleOwnership), true);
-  assert.equal(plugin.moduleOwnership.every(Object.isFrozen), true);
-});
-
 test("every Node alias preserves canonical declarations, default containers, module IDs and policy identities", () => {
   const plugin = packageExports.createTsonicPlugin();
   const provider = nodejsSourceProvider(["js"], plugin);

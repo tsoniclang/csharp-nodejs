@@ -3,6 +3,8 @@ import type {
 } from "@tsonic/target-csharp/provider";
 import {
   targetParameter,
+  csharpJsTypedArrayTargetType,
+  csharpReadOnlyListTargetType,
 } from "@tsonic/target-csharp/provider";
 import {
   nodeBufferAllocExportName,
@@ -23,6 +25,7 @@ import {
   nodeBufferConcatTargetMemberId,
   nodeBufferFromExportName,
   nodeBufferFromBufferTargetMemberId,
+  nodeBufferFromUint8ArrayTargetMemberId,
   nodeBufferFromNumberArrayTargetMemberId,
   nodeBufferFromStringTargetMemberId,
   nodeBufferIsAsciiExportName,
@@ -86,6 +89,19 @@ export function getNodeBufferFromBufferTargetMember(): CsharpTargetMember {
     targetName: "from",
     kind: "method",
     parameters: [targetParameter("buffer", nodeBufferTargetType)],
+    returnType: nodeBufferTargetType,
+    declaringType: nodeBufferTargetType,
+    static: true,
+  };
+}
+
+export function getNodeBufferFromUint8ArrayTargetMember(): CsharpTargetMember {
+  return {
+    id: nodeBufferFromUint8ArrayTargetMemberId,
+    sourceName: nodeBufferFromExportName,
+    targetName: "from",
+    kind: "method",
+    parameters: [targetParameter("array", csharpJsTypedArrayTargetType("Uint8Array"))],
     returnType: nodeBufferTargetType,
     declaringType: nodeBufferTargetType,
     static: true,
@@ -170,7 +186,7 @@ export function getNodeBufferConcatTargetMember(): CsharpTargetMember {
     targetName: "concat",
     kind: "method",
     parameters: [
-      targetParameter("list", { kind: "array", element: nodeBufferTargetType }),
+      targetParameter("list", csharpReadOnlyListTargetType(nodeBufferTargetType)),
       targetParameter("totalLength", nodeBufferNullableIntTargetType(), { optional: true }),
     ],
     returnType: nodeBufferTargetType,

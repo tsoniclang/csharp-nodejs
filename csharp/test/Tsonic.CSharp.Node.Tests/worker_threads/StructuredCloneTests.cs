@@ -55,6 +55,24 @@ public class StructuredCloneTests
         }
     }
 
+    private union Scalar(string, ulong);
+    private union Container(Tsonic.CSharp.Js.JSArray<Scalar>, int);
+
+    [Fact]
+    public void NativeUnionProjectionPreservesExactPayloadsAndNestedAliasIdentity()
+    {
+        Container array = new Tsonic.CSharp.Js.JSArray<Scalar>(new Scalar[] { "ready", ulong.MaxValue });
+        var aliases = new TsArray();
+        aliases.WriteDynamicElement(0, array.Value);
+        aliases.WriteDynamicElement(1, array.Value);
+        var copied = Assert.IsType<TsArray>(Decode(Encode(TsValue.from(aliases))).unwrap());
+        var first = copied.ReadDynamicElement(0);
+        Assert.True(first.IsArray());
+        Assert.Same(first.unwrap(), copied.ReadDynamicElement(1).unwrap());
+        Assert.Equal("ready", first.ReadDynamicElement(0).unwrap());
+        Assert.Equal(ulong.MaxValue, Assert.IsType<ulong>(first.ReadDynamicElement(1).unwrap()));
+    }
+
     [Fact]
     public void EveryNativeNumericPayloadRejectsTruncationAndTrailingBytes()
     {

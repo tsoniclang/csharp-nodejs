@@ -1,7 +1,7 @@
 using Tsonic.CSharp.Js;
 using Tsonic.CSharp.Runtime;
 using Xunit;
-using SpawnSyncOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Runtime.Union<Tsonic.CSharp.Js.Uint8Array, Tsonic.CSharp.Node.Buffer>?, Tsonic.CSharp.Js.JSArray<Tsonic.CSharp.Runtime.Union<double, string>?>>;
+using SpawnSyncOptions = Tsonic.CSharp.Node.SpawnSyncOptions<Tsonic.CSharp.Node.SpawnInput, Tsonic.CSharp.Js.JSArray<Tsonic.CSharp.Node.SpawnDescriptor>>;
 
 namespace Tsonic.CSharp.Node.Tests;
 
@@ -12,7 +12,7 @@ public class ChildProcessSpawnOptionsTests
     {
         var backing = new Uint8Array(new double[] { 9, 0, 255, 42, 9 });
         var view = new Uint8Array(backing.buffer, 1, 3);
-        var descriptors = new JSArray<Union<double, string>?>(new Union<double, string>?[] { "pipe", "ignore", "pipe" });
+        var descriptors = new JSArray<SpawnDescriptor>(new SpawnDescriptor[] { "pipe", "ignore", "pipe" });
         var options = new SpawnSyncOptions { encoding = "buffer", input = view, stdio = descriptors, maxBuffer = 4096 };
         descriptors[1] = "pipe";
         backing[3] = 43;
@@ -62,6 +62,19 @@ public class ChildProcessSpawnOptionsTests
     }
 
     [Fact]
+    public void DescriptorZeroIsInheritedRatherThanAbsent()
+    {
+        var options = new SpawnSyncOptions
+        {
+            input = Buffer.from("data"),
+            stdio = new JSArray<SpawnDescriptor>(new SpawnDescriptor[] { 0d, default, "pipe" })
+        };
+        var failure = Assert.Throws<ArgumentException>(() =>
+            child_process.spawnSyncResult("must-not-be-started", System.Array.Empty<string>(), options));
+        Assert.Contains("piped stdin", failure.Message);
+    }
+
+    [Fact]
     public void BufferBoundMustBeNonnegative()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => child_process.spawnSyncResult(
@@ -74,9 +87,9 @@ public class ChildProcessSpawnOptionsTests
         var unsupported = new SpawnSyncOptions[]
         {
             new() { uid = 1 }, new() { gid = 1 }, new() { timeout = 1 }, new() { killSignal = "SIGTERM" },
-            new() { stdio = new JSArray<Union<double, string>?>(new Union<double, string>?[] { "pipe", "ignore", "pipe" }) },
-            new() { stdio = new JSArray<Union<double, string>?>(new Union<double, string>?[] { 4, "pipe", "pipe" }) },
-            new() { stdio = new JSArray<Union<double, string>?>(new Union<double, string>?[] { "pipe", "pipe", "pipe", "pipe" }) }
+            new() { stdio = new JSArray<SpawnDescriptor>(new SpawnDescriptor[] { "pipe", "ignore", "pipe" }) },
+            new() { stdio = new JSArray<SpawnDescriptor>(new SpawnDescriptor[] { 4, "pipe", "pipe" }) },
+            new() { stdio = new JSArray<SpawnDescriptor>(new SpawnDescriptor[] { "pipe", "pipe", "pipe", "pipe" }) }
         };
         foreach (var options in unsupported)
             Assert.Throws<PlatformNotSupportedException>(() => child_process.spawnSyncResult("must-not-be-started", System.Array.Empty<string>(), options));

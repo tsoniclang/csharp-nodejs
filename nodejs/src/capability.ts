@@ -1,6 +1,5 @@
-import type { TsonicTargetCapabilityPlugin } from "@tsonic/target-api/provider";
 import { createCsharpNodejsProviderPackage } from "./provider/package.js";
 
-export function createTsonicPlugin(): TsonicTargetCapabilityPlugin {
+export function createTsonicPlugin() {
   return createCsharpNodejsProviderPackage();
 }
